@@ -97,8 +97,10 @@
             z-index: 1;
         }
 
-        .btn-no:hover {
-            /* 移除hover时的transform，避免与动态transform冲突 */
+        .btn-no.fade-out {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
         }
 
         .success-container {
@@ -213,12 +215,15 @@
         noBtn.addEventListener('click', function() {
             clickCount++;
             
+            // 判断是否是最后一次点击（数组最后一个文本）
+            const isLastClick = clickCount >= noButtonTexts.length - 1;
+            
             // 更新按钮文字
             if (clickCount < noButtonTexts.length) {
                 noBtn.textContent = noButtonTexts[clickCount];
             } else {
-                // 如果超过数组长度，循环使用
-                noBtn.textContent = noButtonTexts[clickCount % noButtonTexts.length];
+                // 如果超过数组长度，使用最后一个文本
+                noBtn.textContent = noButtonTexts[noButtonTexts.length - 1];
             }
 
             // 获取按钮容器和中心位置（对应图片中线）
@@ -264,9 +269,13 @@
             }
             yesBtn.style.transform = `scale(${yesBtnSize}) translateX(${yesTranslateX}px)`;
             
-            // 当"同意"按钮足够大时，禁用"不行"按钮的点击
-            if (yesBtnSize >= 1.8) {
-                noBtn.style.pointerEvents = 'none';
+            // 如果是最后一次点击，让"不行"按钮消失
+            if (isLastClick) {
+                noBtn.classList.add('fade-out');
+                // 动画结束后完全隐藏
+                setTimeout(() => {
+                    noBtn.style.display = 'none';
+                }, 500);
             }
         });
 
@@ -373,4 +382,3 @@
     </script>
 </body>
 </html>
-
