@@ -1,1 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>表白页面</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #ffeef8 0%, #ffe0f0 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+            overflow: hidden;
+        }
+
+        .container {
+            text-align: center;
+            padding: 40px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(255, 182, 193, 0.3);
+            max-width: 600px;
+            width: 90%;
+            position: relative;
+            z-index: 10;
+        }
+
+        .heart-image {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 30px;
+            animation: heartbeat 1.5s ease-in-out infinite;
+        }
+
+        @keyframes heartbeat {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.1);
+            }
+        }
+
+        .question {
+            font-size: 32px;
+            color: #ff69b4;
+            margin-bottom: 40px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(255, 182, 193, 0.3);
+        }
+
+        .buttons-container {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            position: relative;
+            align-items: center;
+            height: 80px; /* 固定高度，防止y轴偏移 */
+        }
+
+        .btn {
+            padding: 15px 40px;
+            font-size: 20px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            position: relative;
+            transform-origin: center center; /* 确保缩放和移动的中心点 */
+        }
+
+        .btn-yes {
+            background: linear-gradient(135deg, #ff6b9d 0%, #ff8fab 100%);
+            color: white;
+            min-width: 120px;
+            z-index: 2;
+        }
+
+        .btn-yes:hover {
+            box-shadow: 0 6px 20px rgba(255, 107, 157, 0.4);
+        }
+
+        .btn-no {
+            background: linear-gradient(135deg, #c0c0c0 0%, #a0a0a0 100%);
+            color: white;
+            min-width: 120px;
+            z-index: 1;
+        }
+
+        .btn-no:hover {
+            /* 移除hover时的transform，避免与动态transform冲突 */
+        }
+
+        .success-container {
+            display: none;
+        }
+
+        .success-container.show {
+            display: block;
+        }
+
+        .success-image {
+            width: 250px;
+            height: 250px;
+            margin: 0 auto 30px;
+            animation: bounce 1s ease-in-out infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-20px);
+            }
+        }
+
+        .success-text {
+            font-size: 36px;
+            color: #ff1493;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(255, 182, 193, 0.5);
+            animation: fadeIn 1s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .firework {
+            position: fixed;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        @keyframes firework {
+            0% {
+                transform: translate(0, 0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(var(--x), var(--y)) scale(0);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="questionContainer">
+            <img src="heart.png" alt="心形" class="heart-image" id="heartImage">
+            <div class="question">能成为我的恋人吗？</div>
+            <div class="buttons-container">
+                <button class="btn btn-yes" id="yesBtn">同意</button>
+                <button class="btn btn-no" id="noBtn">不行</button>
+            </div>
+        </div>
+
+        <div class="success-container" id="successContainer">
+            <img src="success.png" alt="成功" class="success-image" id="successImage">
+            <div class="success-text">谢谢宝！好喜欢你！</div>
+        </div>
+    </div>
+
+    <script>
+        const yesBtn = document.getElementById('yesBtn');
+        const noBtn = document.getElementById('noBtn');
+        const questionContainer = document.getElementById('questionContainer');
+        const successContainer = document.getElementById('successContainer');
+        const heartImage = document.getElementById('heartImage');
+        const successImage = document.getElementById('successImage');
+
+        const noButtonTexts = [
+            '不行',
+            '要不再想想？',
+            '不许选这个',
+            '真的不再考虑一下？',
+            '再想想嘛~',
+            '确定吗？',
+            '最后一次机会哦',
+            '真的不行吗？',
+            '求求你了',
+            '拜托拜托~'
+        ];
+
+        let clickCount = 0;
+        let yesBtnSize = 1;
+        let noBtnSize = 1;
+        let yesTranslateX = 0; // "同意"按钮向右移动的距离
+        let noTranslateX = 0; // "不行"按钮向左移动的距离（负值）
+
+        // 处理"不行"按钮点击
+        noBtn.addEventListener('click', function() {
+            clickCount++;
+            
+            // 更新按钮文字
+            if (clickCount < noButtonTexts.length) {
+                noBtn.textContent = noButtonTexts[clickCount];
+            } else {
+                // 如果超过数组长度，循环使用
+                noBtn.textContent = noButtonTexts[clickCount % noButtonTexts.length];
+            }
+
+            // 获取按钮容器和中心位置（对应图片中线）
+            const buttonsContainer = document.querySelector('.buttons-container');
+            const containerRect = buttonsContainer.getBoundingClientRect();
+            const centerX = containerRect.left + containerRect.width / 2;
+
+            // 缩小"不行"按钮并向左移动
+            noBtnSize = Math.max(0.3, noBtnSize - 0.1);
+            // 先移除transform获取原始位置
+            noBtn.style.transform = 'none';
+            const noBtnOriginalRect = noBtn.getBoundingClientRect();
+            const noBtnOriginalCenterX = noBtnOriginalRect.left + noBtnOriginalRect.width / 2;
+            // 计算新的移动距离
+            const newNoTranslateX = noTranslateX - 25;
+            // 计算移动后的按钮中心位置
+            const noBtnNewCenterX = noBtnOriginalCenterX + newNoTranslateX;
+            // 如果超过中心线，限制移动
+            if (noBtnNewCenterX < centerX) {
+                noTranslateX = centerX - noBtnOriginalCenterX;
+            } else {
+                noTranslateX = newNoTranslateX;
+            }
+            noBtn.style.transform = `scale(${noBtnSize}) translateX(${noTranslateX}px)`;
+
+            // 放大"同意"按钮并向右移动
+            yesBtnSize = Math.min(2.5, yesBtnSize + 0.15);
+            // 先移除transform获取原始位置
+            yesBtn.style.transform = 'none';
+            const yesBtnOriginalRect = yesBtn.getBoundingClientRect();
+            const yesBtnOriginalCenterX = yesBtnOriginalRect.left + yesBtnOriginalRect.width / 2;
+            // 计算新的移动距离
+            const newYesTranslateX = yesTranslateX + 25;
+            // 计算移动后的按钮中心位置（考虑缩放）
+            const scaledYesBtnWidth = yesBtnOriginalRect.width * yesBtnSize;
+            const yesBtnNewCenterX = yesBtnOriginalCenterX + newYesTranslateX + (scaledYesBtnWidth - yesBtnOriginalRect.width) / 2;
+            // 如果超过中心线，限制移动
+            if (yesBtnNewCenterX > centerX) {
+                const maxMove = centerX - yesBtnOriginalCenterX - (scaledYesBtnWidth - yesBtnOriginalRect.width) / 2;
+                yesTranslateX = maxMove;
+            } else {
+                yesTranslateX = newYesTranslateX;
+            }
+            yesBtn.style.transform = `scale(${yesBtnSize}) translateX(${yesTranslateX}px)`;
+            
+            // 当"同意"按钮足够大时，禁用"不行"按钮的点击
+            if (yesBtnSize >= 1.8) {
+                noBtn.style.pointerEvents = 'none';
+            }
+        });
+
+        // 处理"同意"按钮点击
+        yesBtn.addEventListener('click', function() {
+            // 隐藏问题容器
+            questionContainer.style.display = 'none';
+            
+            // 显示成功容器
+            successContainer.classList.add('show');
+            
+            // 播放烟花特效
+            createFireworks();
+        });
+
+        // 创建烟花特效
+        function createFireworks() {
+            const colors = ['#ff1493', '#ff69b4', '#ffb6c1', '#ffc0cb', '#ff6b9d', '#ff8fab'];
+            const fireworkCount = 50;
+
+            for (let i = 0; i < fireworkCount; i++) {
+                setTimeout(() => {
+                    const firework = document.createElement('div');
+                    firework.className = 'firework';
+                    
+                    // 随机颜色
+                    const color = colors[Math.floor(Math.random() * colors.length)];
+                    firework.style.backgroundColor = color;
+                    
+                    // 随机起始位置（屏幕中心附近）
+                    const startX = window.innerWidth / 2 + (Math.random() - 0.5) * 100;
+                    const startY = window.innerHeight / 2 + (Math.random() - 0.5) * 100;
+                    firework.style.left = startX + 'px';
+                    firework.style.top = startY + 'px';
+                    
+                    // 随机方向
+                    const angle = Math.random() * Math.PI * 2;
+                    const distance = 100 + Math.random() * 200;
+                    const x = Math.cos(angle) * distance;
+                    const y = Math.sin(angle) * distance;
+                    
+                    firework.style.setProperty('--x', x + 'px');
+                    firework.style.setProperty('--y', y + 'px');
+                    firework.style.animation = 'firework 1s ease-out forwards';
+                    
+                    document.body.appendChild(firework);
+                    
+                    // 动画结束后移除元素
+                    setTimeout(() => {
+                        firework.remove();
+                    }, 1000);
+                }, i * 50);
+            }
+
+            // 持续播放烟花
+            const interval = setInterval(() => {
+                for (let i = 0; i < 10; i++) {
+                    setTimeout(() => {
+                        const firework = document.createElement('div');
+                        firework.className = 'firework';
+                        
+                        const color = colors[Math.floor(Math.random() * colors.length)];
+                        firework.style.backgroundColor = color;
+                        
+                        const startX = window.innerWidth / 2 + (Math.random() - 0.5) * 100;
+                        const startY = window.innerHeight / 2 + (Math.random() - 0.5) * 100;
+                        firework.style.left = startX + 'px';
+                        firework.style.top = startY + 'px';
+                        
+                        const angle = Math.random() * Math.PI * 2;
+                        const distance = 100 + Math.random() * 200;
+                        const x = Math.cos(angle) * distance;
+                        const y = Math.sin(angle) * distance;
+                        
+                        firework.style.setProperty('--x', x + 'px');
+                        firework.style.setProperty('--y', y + 'px');
+                        firework.style.animation = 'firework 1s ease-out forwards';
+                        
+                        document.body.appendChild(firework);
+                        
+                        setTimeout(() => {
+                            firework.remove();
+                        }, 1000);
+                    }, i * 50);
+                }
+            }, 2000);
+
+            // 10秒后停止烟花
+            setTimeout(() => {
+                clearInterval(interval);
+            }, 10000);
+        }
+
+        // 处理图片加载失败的情况
+        heartImage.addEventListener('error', function() {
+            this.style.display = 'none';
+            console.log('heart.png 未找到，请确保文件存在');
+        });
+
+        successImage.addEventListener('error', function() {
+            this.style.display = 'none';
+            console.log('success.png 未找到，请确保文件存在');
+        });
+    </script>
+</body>
+</html>
 
